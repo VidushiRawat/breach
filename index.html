@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Operation Birthday Breach</title>
+<!-- Nice try, Cookie. The flag is not in the source. Only its SHA-256 is. Good luck brute forcing a restaurant. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--green:#1f4d3a;--red:#b3262e;--gold:#b8893b;--ink:#1d1d1b;--cream:#fbf8f1}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+       background:var(--cream);color:var(--ink);font-family:"IBM Plex Mono",monospace}
+  .card{width:100%;max-width:560px;background:#fff;border:1px solid #e4dccb;border-radius:14px;overflow:hidden;
+        box-shadow:0 10px 40px rgba(31,77,58,.08)}
+  .bar{background:var(--green);color:#fff;padding:14px 22px;display:flex;justify-content:space-between;align-items:center;
+       font-size:11px;letter-spacing:.18em}
+  .bar b{color:#e9d7b0;font-weight:600}
+  .body{padding:30px 26px 26px}
+  .tag{font-size:11px;letter-spacing:.16em;color:var(--gold);text-transform:uppercase}
+  h1{font-family:Fraunces,serif;font-weight:700;color:var(--green);font-size:32px;line-height:1.1;margin:8px 0 14px}
+  p{font-size:14px;line-height:1.6;color:#444}
+  .denied{display:inline-block;margin:6px 0 18px;padding:4px 10px;background:var(--red);color:#fff;font-size:12px;letter-spacing:.14em}
+  .count{display:flex;gap:10px;margin:22px 0 26px}
+  .count div{flex:1;text-align:center;border:1px solid #e4dccb;border-radius:8px;padding:12px 4px}
+  .count span{display:block;font-size:26px;font-weight:600;color:var(--green)}
+  .count small{font-size:10px;letter-spacing:.14em;color:var(--gold)}
+  form{display:flex;gap:8px}
+  input{flex:1;min-width:0;padding:12px 14px;border:1px solid #cfc6b3;border-radius:8px;font:inherit;font-size:14px}
+  input:focus{outline:2px solid var(--gold);border-color:transparent}
+  button{padding:12px 18px;border:0;border-radius:8px;background:var(--green);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+  #msg{min-height:44px;margin-top:14px;font-size:13px;line-height:1.5}
+  .ok{color:var(--green)} .no{color:var(--red)}
+  .foot{border-top:1px dashed #e4dccb;padding:12px 22px;font-size:11px;color:#999;display:flex;justify-content:space-between}
+  .foot i{font-family:Fraunces,serif}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="bar"><span>OPERATION <b>BIRTHDAY BREACH</b></span><span>XMAS CTF 2026</span></div>
+  <div class="body">
+    <div class="tag">Secure gateway</div>
+    <h1>You found the door.</h1>
+    <div class="denied">ACCESS DENIED</div>
+    <p>This operation is not live yet. Come back when the clock hits zero, with flag one in hand.</p>
+
+    <div class="count" id="count">
+      <div><span id="d">00</span><small>DAYS</small></div>
+      <div><span id="h">00</span><small>HOURS</small></div>
+      <div><span id="m">00</span><small>MIN</small></div>
+      <div><span id="s">00</span><small>SEC</small></div>
+    </div>
+
+    <form id="f" autocomplete="off">
+      <input id="flag" placeholder="BREACH{...}" spellcheck="false" aria-label="Flag">
+      <button>Submit</button>
+    </form>
+    <div id="msg"></div>
+  </div>
+  <div class="foot"><span>Client: New Delhi</span><i>Consultant: Hamburg</i></div>
+</main>
+
+<script>
+  // 25.12.2026 00:00 in Hamburg (CET, UTC+1)
+  const START = Date.parse("2026-12-24T23:00:00Z");
+  const FLAG1 = "d8cea845ab96d179df4c2df4a9131ec871e1ec2ae9d54c6d3caa6ea095fb696b";
+  const pad = n => String(n).padStart(2, "0");
+
+  function tick() {
+    let t = Math.max(0, START - Date.now()) / 1000;
+    const d = Math.floor(t / 86400); t -= d * 86400;
+    const h = Math.floor(t / 3600);  t -= h * 3600;
+    const m = Math.floor(t / 60);    const s = Math.floor(t - m * 60);
+    [["d", d], ["h", h], ["m", m], ["s", s]].forEach(([id, v]) => document.getElementById(id).textContent = pad(v));
+  }
+  tick(); setInterval(tick, 1000);
+
+  async function sha256(text) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  const msg = document.getElementById("msg");
+  document.getElementById("f").addEventListener("submit", async e => {
+    e.preventDefault();
+    const guess = document.getElementById("flag").value.trim().toUpperCase().replace(/\s+/g, "");
+    if (!guess) return;
+    if (await sha256(guess) !== FLAG1) {
+      msg.className = "no";
+      msg.textContent = "Invalid flag. Incident logged. (Not really. But the client will hear about this.)";
+      return;
+    }
+    msg.className = "ok";
+    msg.textContent = Date.now() < START
+      ? "Flag accepted. But the operation starts on 25.12. Patience, consultant."
+      : "Flag accepted. Level 1 is being deployed. Stand by, consultant.";
+  });
+</script>
+</body>
+</html>
