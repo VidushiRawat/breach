@@ -33,6 +33,15 @@
   button{padding:12px 18px;border:0;border-radius:8px;background:var(--green);color:#fff;font:inherit;font-weight:600;cursor:pointer}
   #msg{min-height:44px;margin-top:14px;font-size:13px;line-height:1.5}
   .ok{color:var(--green)} .no{color:var(--red)}
+  .denied.granted{background:var(--green)}
+  .boot{display:none;font-size:12px;line-height:1.8;color:var(--green);background:#f6faf7;
+        border:1px dashed #cde0d4;border-radius:8px;padding:12px 14px;margin:16px 0;white-space:pre-wrap}
+  .boot.show{display:block}
+  .count.zero span{color:var(--gold)}
+  .cursor::after{content:"▋";animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  h1,.denied,.tag{transition:color .4s,background .4s}
+  @media (prefers-reduced-motion:reduce){.cursor::after{animation:none}}
   .foot{border-top:1px dashed #e4dccb;padding:12px 22px;font-size:11px;color:#999;display:flex;justify-content:space-between}
   .foot i{font-family:Fraunces,serif}
 </style>
@@ -41,10 +50,10 @@
 <main class="card">
   <div class="bar"><span>OPERATION <b>BIRTHDAY BREACH</b></span><span>XMAS CTF 2026</span></div>
   <div class="body">
-    <div class="tag">Secure gateway</div>
-    <h1>You found the door.</h1>
-    <div class="denied">ACCESS DENIED</div>
-    <p>This operation is not live yet. Come back when the clock hits zero, with flag one in hand.</p>
+    <div class="tag" id="tag">Secure gateway</div>
+    <h1 id="title">You found the door.</h1>
+    <div class="denied" id="banner">ACCESS DENIED</div>
+    <p id="sub">This operation is not live yet. Come back when the clock hits zero, with flag one in hand.</p>
 
     <div class="count" id="count">
       <div><span id="d">00</span><small>DAYS</small></div>
@@ -52,6 +61,8 @@
       <div><span id="m">00</span><small>MIN</small></div>
       <div><span id="s">00</span><small>SEC</small></div>
     </div>
+
+    <pre class="boot" id="boot"></pre>
 
     <form id="f" autocomplete="off">
       <input id="flag" placeholder="BREACH{...}" spellcheck="false" aria-label="Flag">
@@ -67,15 +78,92 @@
   const START = Date.parse("2026-12-24T23:00:00Z");
   const FLAG1 = "d8cea845ab96d179df4c2df4a9131ec871e1ec2ae9d54c6d3caa6ea095fb696b";
   const pad = n => String(n).padStart(2, "0");
+  const el = id => document.getElementById(id);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let revealed = false, revealing = false, wasTicking = false;
+
+  function setLive() {
+    el("tag").textContent = "Secure gateway · LIVE";
+    el("title").textContent = "The door is open.";
+    const b = el("banner"); b.textContent = "ACCESS GRANTED"; b.classList.add("granted");
+    el("sub").textContent = "The operation is live. Enter flag one to begin, consultant.";
+    el("count").style.display = "none";
+    el("flag").focus();
+  }
+
+  // His personal countdown: whenever he first opens the page after launch, the clock
+  // counts down for HIM and then the door opens. Tied to his arrival, not to midnight,
+  // so he can never miss the moment.
+  async function launchSequence() {
+    revealing = true;
+    el("count").classList.add("zero");
+    el("sub").textContent = "Consultant detected. Synchronising with the operation…";
+    ["d", "h", "m"].forEach(id => el(id).textContent = "00");
+    for (let s = 10; s >= 0; s--) { el("s").textContent = pad(s); await wait(700); }
+    await reveal();
+  }
+
+  async function reveal() {
+    revealing = true;
+    ["d", "h", "m", "s"].forEach(id => el(id).textContent = "00");
+    el("count").classList.add("zero");
+    const boot = el("boot"); boot.classList.add("show", "cursor");
+    const lines = [
+      "00:00:00  operation window OPEN",
+      "decrypting levels ............ done",
+      "establishing secure channel .. done",
+      "verifying consultant ......... you",
+      "DOOR UNLOCKED"
+    ];
+    for (const ln of lines) { boot.textContent += (boot.textContent ? "\n" : "") + ln; await wait(750); }
+    await wait(600);
+    boot.classList.remove("cursor");
+    localStorage.setItem("bb-revealed", "1");
+    revealed = true; revealing = false;
+    setLive();
+  }
 
   function tick() {
-    let t = Math.max(0, START - Date.now()) / 1000;
+    if (Date.now() >= START) {
+      if (!revealed && !revealing) {
+        if (localStorage.getItem("bb-revealed")) { revealed = true; setLive(); }
+        else if (wasTicking) reveal();     // he was watching as it hit zero: open straight away
+        else launchSequence();             // he arrived after launch: his own countdown first
+      }
+      return;
+    }
+    wasTicking = true;
+    let t = (START - Date.now()) / 1000;
     const d = Math.floor(t / 86400); t -= d * 86400;
     const h = Math.floor(t / 3600);  t -= h * 3600;
     const m = Math.floor(t / 60);    const s = Math.floor(t - m * 60);
-    [["d", d], ["h", h], ["m", m], ["s", s]].forEach(([id, v]) => document.getElementById(id).textContent = pad(v));
+    [["d", d], ["h", h], ["m", m], ["s", s]].forEach(([id, v]) => el(id).textContent = pad(v));
   }
   tick(); setInterval(tick, 1000);
+
+  // Silent "he opened the door" ping for mission control. Never blocks or breaks the page.
+  (async () => {
+    if (sessionStorage.getItem("bb-pinged")) return;
+    try {
+      const [{ initializeApp }, { getAuth, signInAnonymously, onAuthStateChanged }, { getFunctions, httpsCallable }] = await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),
+        import("https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js")
+      ]);
+      const app = initializeApp({
+        apiKey: "AIzaSyCvM9Iq5Ubg3mjhFKo0Wl6qxYqEYnJEKoo",
+        authDomain: "birthday-breach.firebaseapp.com",
+        projectId: "birthday-breach",
+        storageBucket: "birthday-breach.firebasestorage.app",
+        messagingSenderId: "1086668070961",
+        appId: "1:1086668070961:web:bb998912f49435a208f510"
+      });
+      const auth = getAuth(app);
+      await new Promise((res, rej) => onAuthStateChanged(auth, u => u ? res(u) : signInAnonymously(auth).catch(rej)));
+      await httpsCallable(getFunctions(app, "europe-west1"), "play")({ action: "arrived" });
+      sessionStorage.setItem("bb-pinged", "1");
+    } catch (e) { /* offline, blocked, or backend not deployed yet: never mind */ }
+  })();
 
   async function sha256(text) {
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -100,6 +188,7 @@
     // Level 1 is published by a scheduled deploy shortly after midnight; until it lands, ask him to wait
     const live = await fetch("portal.html", { method: "HEAD", cache: "no-store" }).then(r => r.ok).catch(() => false);
     if (live) {
+      sessionStorage.setItem("bb-flag1", guess);   // the portal redeems it with the server
       msg.textContent = "Flag accepted. Opening the client portal…";
       setTimeout(() => location.href = "portal.html", 1200);
     } else {

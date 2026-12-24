@@ -9,3 +9,7 @@ levels/
 .release-key
 _site/
 private/
+# Firebase backend and mission control (kept out of the public repo; see CLAUDE.md)
+backend/
+# Firebase CLI logs (may contain account details)
+*-debug.log
