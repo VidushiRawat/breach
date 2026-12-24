@@ -93,9 +93,18 @@
       return;
     }
     msg.className = "ok";
-    msg.textContent = Date.now() < START
-      ? "Flag accepted. But the operation starts on 25.12. Patience, consultant."
-      : "Flag accepted. Level 1 is being deployed. Stand by, consultant.";
+    if (Date.now() < START) {
+      msg.textContent = "Flag accepted. But the operation starts on 25.12. Patience, consultant.";
+      return;
+    }
+    // Level 1 is published by a scheduled deploy shortly after midnight; until it lands, ask him to wait
+    const live = await fetch("portal.html", { method: "HEAD", cache: "no-store" }).then(r => r.ok).catch(() => false);
+    if (live) {
+      msg.textContent = "Flag accepted. Opening the client portal…";
+      setTimeout(() => location.href = "portal.html", 1200);
+    } else {
+      msg.textContent = "Flag accepted. Level 1 is being deployed. Stand by, consultant, and try again in a few minutes.";
+    }
   });
 </script>
 </body>

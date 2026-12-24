@@ -1,0 +1,11 @@
+# Spoilers: this repo is public and served on GitHub Pages. Never commit these.
+CLAUDE.md
+.claude/
+answer_key.txt
+config.json
+.DS_Store
+# Unencrypted level pages and the key that unlocks them
+levels/
+.release-key
+_site/
+private/
